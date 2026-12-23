@@ -102,17 +102,20 @@ def create_asset(
     response_model=AssetListResponse,
 )
 def list_assets(
-    search: Optional[str] = Query(None),
+    search: Optional[str] = Query(default=None, max_length=255),
     asset_status: Optional[str] = Query(None),
     asset_type: Optional[str] = Query(None),
     location: Optional[str] = Query(None),
     owner: Optional[str] = Query(None),
-    min_value: Optional[float] = Query(None),
-    max_value: Optional[float] = Query(None),
+    min_value: Optional[float] = Query(default=None, ge=0, allow_inf_nan=False),
+    max_value: Optional[float] = Query(default=None, ge=0, allow_inf_nan=False),
     page: int = Query(1, ge=1),
     page_size: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
+
+    if min_value is not None and max_value is not None and min_value > max_value:
+        raise HTTPException(status_code=422, detail="min_value cannot exceed max_value.")
 
     query = db.query(Asset)
 
@@ -372,7 +375,7 @@ def delete_asset(
     response_model=AssetListResponse,
 )
 def advanced_search(
-    q: str = Query(..., min_length=1),
+    q: str = Query(..., min_length=1, max_length=255),
     db: Session = Depends(get_db),
 ):
 

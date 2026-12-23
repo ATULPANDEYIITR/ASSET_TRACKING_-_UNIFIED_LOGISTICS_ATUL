@@ -15,6 +15,7 @@ from backend.app.api.scheduler import router as scheduler_router
 from backend.app.api.sync import router as sync_router
 from backend.app.api.system import router as system_router
 from backend.app.core.config import CORS_ORIGINS, ENABLE_SCHEDULER
+from backend.app.core.security import require_api_token, validate_security_configuration
 from backend.app.db.database import get_db
 from backend.app.services.realtime_service import shutdown_listener
 from backend.app.tasks.scheduler import start_scheduler, stop_scheduler
@@ -22,6 +23,7 @@ from backend.app.tasks.scheduler import start_scheduler, stop_scheduler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_security_configuration()
     if ENABLE_SCHEDULER:
         start_scheduler()
 
@@ -39,7 +41,7 @@ app = FastAPI(
         "Centralized asset tracking, logistics management, synchronization, "
         "automation, monitoring and analytics platform."
     ),
-    version="0.8.2",
+    version="0.9.0",
     lifespan=lifespan,
 )
 
@@ -51,27 +53,56 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-app.include_router(assets_router, prefix="/api/v1/assets", tags=["Assets"])
-app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"])
+protected = [Depends(require_api_token)]
+
+app.include_router(
+    assets_router,
+    prefix="/api/v1/assets",
+    tags=["Assets"],
+    dependencies=protected,
+)
+app.include_router(
+    audit_router,
+    prefix="/api/v1/audit",
+    tags=["Audit"],
+    dependencies=protected,
+)
 app.include_router(
     sync_router,
     prefix="/api/v1/synchronization",
     tags=["Synchronization"],
+    dependencies=protected,
 )
-app.include_router(system_router, prefix="/api/v1/system", tags=["System"])
+app.include_router(
+    system_router,
+    prefix="/api/v1/system",
+    tags=["System"],
+    dependencies=protected,
+)
 app.include_router(
     automation_router,
     prefix="/api/v1/automation",
     tags=["Automation"],
+    dependencies=protected,
 )
 app.include_router(
     scheduler_router,
     prefix="/api/v1/automation",
     tags=["Scheduler"],
+    dependencies=protected,
 )
-app.include_router(intelligence_api.router)
-app.include_router(events_api.router)
-app.include_router(realtime_api.router)
+app.include_router(
+    intelligence_api.router,
+    dependencies=protected,
+)
+app.include_router(
+    events_api.router,
+    dependencies=protected,
+)
+app.include_router(
+    realtime_api.router,
+    dependencies=protected,
+)
 
 
 @app.get("/")
@@ -82,27 +113,21 @@ def root():
         "status": "online",
         "version": app.version,
         "automation": "enabled" if ENABLE_SCHEDULER else "disabled",
-        "integration_engine": "enabled",
-        "change_detection": "enabled",
     }
 
 
 @app.get("/health")
 def health():
-    return {
-        "status": "healthy",
-        "service": "ATUL API",
-    }
+    return {"status": "healthy", "service": "ATUL API"}
 
 
 @app.get("/api/v1/health/database")
 def database_health(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
-        database_name = db.get_bind().dialect.name
         return {
             "status": "healthy",
-            "database": database_name,
+            "database": db.get_bind().dialect.name,
             "connection": "successful",
         }
     except Exception:

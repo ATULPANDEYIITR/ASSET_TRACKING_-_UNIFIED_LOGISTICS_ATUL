@@ -28,6 +28,27 @@ CORS_ORIGINS = tuple(
     if origin.strip()
 )
 
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+AUTH_REQUIRED = (
+    APP_ENV in {"production", "staging"}
+    or os.getenv("AUTH_REQUIRED", "false").strip().lower()
+    in {"1", "true", "yes", "on"}
+)
+API_AUTH_TOKEN = os.getenv("API_AUTH_TOKEN", "").strip()
+
+ALLOWED_INTEGRATION_HOSTS = frozenset(
+    host.strip().lower().rstrip(".")
+    for host in os.getenv(
+        "ALLOWED_INTEGRATION_HOSTS",
+        "jsonplaceholder.typicode.com",
+    ).split(",")
+    if host.strip()
+)
+
+MAX_INTEGRATION_RESPONSE_BYTES = int(
+    os.getenv("MAX_INTEGRATION_RESPONSE_BYTES", "2097152")
+)
+
 ENABLE_SCHEDULER = os.getenv("ENABLE_SCHEDULER", "false").strip().lower() in {
     "1",
     "true",

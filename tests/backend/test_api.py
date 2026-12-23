@@ -4,7 +4,7 @@ def test_root(api_client):
     assert response.status_code == 200
     payload = response.json()
     assert payload["application"] == "ATUL"
-    assert payload["version"] == "0.8.2"
+    assert payload["version"] == "0.9.0"
 
 
 def test_liveness_health(api_client):
@@ -126,3 +126,36 @@ def test_event_creation_and_listing(api_client):
     listed = api_client.get("/api/v1/events")
     assert listed.status_code == 200
     assert listed.json()["total"] == 1
+
+
+
+def test_asset_create_rejects_negative_financial_values(api_client):
+    response = api_client.post(
+        "/api/v1/assets",
+        json={
+            "asset_code": "ATUL-NEGATIVE-001",
+            "name": "Invalid asset",
+            "asset_type": "Equipment",
+            "purchase_value": -1,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_asset_update_rejects_null_required_fields(api_client):
+    response = api_client.put(
+        "/api/v1/assets/1",
+        json={"name": None},
+    )
+
+    assert response.status_code == 422
+
+
+def test_asset_list_rejects_inverted_value_range(api_client):
+    response = api_client.get(
+        "/api/v1/assets",
+        params={"min_value": 100, "max_value": 10},
+    )
+
+    assert response.status_code == 422

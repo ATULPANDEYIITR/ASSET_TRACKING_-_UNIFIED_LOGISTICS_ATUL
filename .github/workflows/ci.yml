@@ -59,6 +59,7 @@ jobs:
 
       - name: Check frontend JavaScript syntax
         run: |
+          node --check frontend/auth.js
           node --check frontend/app.js
           node --check frontend/command/command-center.js
 

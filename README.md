@@ -2,7 +2,7 @@
 
 ATUL is a FastAPI and PostgreSQL application for maintaining an asset register, recording operational changes, synchronizing external data sources, processing operational events, and presenting logistics and asset intelligence in browser dashboards.
 
-> **Deployment warning:** This repository is a development foundation, not a public-internet-ready production service. The API currently has no authentication or authorization. Source-management endpoints can initiate outbound HTTP requests and do not yet enforce an SSRF-safe destination policy. Run it only on a trusted development network until those controls are implemented and reviewed.
+> **Deployment warning:** This repository is not yet cleared for unrestricted public-internet deployment. Production/staging mode now requires a shared operator bearer token and external integration host allowlisting. The token is not a multi-user identity or role system, and DNS result pinning is not implemented. Keep the API behind private networking and egress controls until a full security review is complete.
 
 ## Capabilities
 
@@ -124,13 +124,18 @@ Values are read from environment variables and a repository-root `.env` file. Th
 | `DATABASE_URL` | SQLAlchemy connection string | Local PostgreSQL on port 5433 |
 | `CORS_ORIGINS` | Comma-separated browser origins | localhost ports 5173 and 5500 |
 | `ENABLE_SCHEDULER` | Enable the background source-sync scheduler | `false` |
+| `APP_ENV` | Runtime environment; `production` and `staging` require API authentication | `development` |
+| `AUTH_REQUIRED` | Require a bearer token even outside production/staging | `false` |
+| `API_AUTH_TOKEN` | Shared operator bearer token, minimum 32 characters when enabled | Empty in development |
+| `ALLOWED_INTEGRATION_HOSTS` | Comma-separated exact host allowlist for external sources | `jsonplaceholder.typicode.com` |
+| `MAX_INTEGRATION_RESPONSE_BYTES` | Maximum decoded response body per integration request | `2097152` (2 MiB) |
 | `POSTGRES_DB` | Compose PostgreSQL database | `atul` |
 | `POSTGRES_USER` | Compose PostgreSQL user | `atul` |
 | `POSTGRES_PASSWORD` | Compose PostgreSQL password | `atul_dev_password` |
 | `POSTGRES_PORT` | Host port mapped to PostgreSQL 5432 | `5433` |
 | `API_PORT` | Host port mapped to API 8000 | `8000` |
 
-Set a unique strong `POSTGRES_PASSWORD` outside local development. Compose constructs the container-side `DATABASE_URL` using the Compose variables. The API scheduler is disabled by default so an installation does not begin polling the sample external source without an explicit decision.
+Set a unique strong `POSTGRES_PASSWORD` outside local development. Compose constructs the container-side `DATABASE_URL` using the Compose variables. The API scheduler is disabled by default so an installation does not begin polling the sample external source without an explicit decision. External source hosts must be listed exactly in `ALLOWED_INTEGRATION_HOSTS`; requests are GET-only, do not follow redirects, screen DNS results for non-public addresses, and enforce a response-size limit.
 
 ## API overview
 
@@ -148,7 +153,7 @@ All versioned routes use the `/api/v1` prefix unless noted.
 | Intelligence | `/intelligence/dashboard`, `/intelligence/metrics`, `/intelligence/data-quality`, `/intelligence/financial`, `/intelligence/synchronization` |
 | Realtime | `GET /realtime/health`, `GET /realtime/stream` |
 
-See the generated OpenAPI document at `/openapi.json` or the interactive API docs at `/docs` for request and response schemas.
+See the generated OpenAPI document at `/openapi.json` or the interactive API docs at `/docs` for request and response schemas. Protected routes advertise HTTP Bearer authentication in the API documentation.
 
 ## Database operations
 
@@ -180,6 +185,7 @@ Run the same critical Python lint and syntax checks used by CI:
 ```bash
 python -m compileall -q backend scripts alembic
 ruff check --select E9,F63,F7,F82 backend scripts alembic tests
+node --check frontend/auth.js
 node --check frontend/app.js
 node --check frontend/command/command-center.js
 ```
@@ -188,7 +194,7 @@ The API tests use an isolated in-memory SQLite database through FastAPI dependen
 
 ## Troubleshooting
 
-- **Database connection refused:** check that PostgreSQL is running and that `DATABASE_URL` uses the correct host and port. From the host, Compose PostgreSQL is exposed on port 5433 by default; from the API container, the host is `database` and the port is 5432.
+- **Database connection refused:** check that PostgreSQL is running and that `DATABASE_URL` uses the correct host and port. From the host, Compose PostgreSQL is exposed on `127.0.0.1:5433` by default; the API is exposed on `127.0.0.1:8000`. From the API container, the database host is `database` and the port is 5432. Host ports bind to loopback by default.
 - **Database readiness reports unavailable:** inspect `docker compose logs database`, confirm the credentials match, and check the PostgreSQL health status with `docker compose ps`.
 - **Migration errors:** run `alembic current` and `alembic upgrade head` with the same `DATABASE_URL` used by the API. Back up any existing database before changing schema versions.
 - **Dashboard cannot reach the API:** confirm the API is listening on port 8000 and that `CORS_ORIGINS` includes the exact browser origin. The command-center JavaScript currently targets `http://127.0.0.1:8000/api/v1`.
@@ -197,8 +203,30 @@ The API tests use an isolated in-memory SQLite database through FastAPI dependen
 
 ## Security and deployment status
 
-The current code does not implement user authentication, role-based authorization, or an administrative access boundary for source and automation endpoints. Configurable HTTP sources can cause the backend to make outbound requests, so the source registry needs an SSRF-safe destination policy and access control before it is exposed to untrusted users. CORS is a browser policy, not authentication.
+### API authentication
 
-Use private networking, strong database credentials, secret management, and a reverse proxy with authentication for any controlled evaluation. Do not deploy this revision to the public internet. No hosted deployment is configured in this repository, and no live URL is claimed.
+Development mode keeps authentication disabled by default. Set `APP_ENV=production` or `APP_ENV=staging` to require a bearer token on every versioned API router. `/health`, `/`, and the database readiness endpoint remain available for basic health checks. Production startup fails when the token is missing or shorter than 32 characters.
+
+Generate a random token and store it only in the deployment secret store or a local, untracked `.env` file. Example PowerShell generation:
+
+```powershell
+$bytes = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+Set `APP_ENV=production` and `API_AUTH_TOKEN` to the generated value. The dashboards load `frontend/auth.js`, prompt for the token after an API 401 response, and keep it in the current browser tab's `sessionStorage`. A token in browser storage remains accessible to scripts running in that page; use the dashboards only on trusted devices and keep dependencies/XSS exposure under review.
+
+This is a single shared operator token. It does not provide named users, separate roles, token rotation without coordinated deployment, per-user audit identity, or session revocation. Do not treat it as a complete enterprise identity system.
+
+### External integration controls
+
+Source URLs are restricted to HTTP(S), standard ports, exact hostnames in `ALLOWED_INTEGRATION_HOSTS`, and GET requests. URL credentials, local/single-label hostnames, non-public DNS answers, sensitive request headers that can override transport behavior, redirects, invalid JSON responses, and oversized bodies are rejected. The automation API redacts common token, password, authorization, cookie, and key values from source responses. Source configuration remains in a local JSON file and should be protected with filesystem permissions and secret management.
+
+DNS answers are checked before the request, but the HTTP library performs its own connection resolution. DNS pinning between validation and connection is not implemented. Keep the allowlist limited to operator-controlled or trusted service hosts and enforce outbound network restrictions at the container/host firewall. The allowlist and application checks are defense-in-depth, not a substitute for network egress policy.
+
+### Deployment boundary
+
+CORS is a browser policy, not authentication. Use private networking, TLS, strong database credentials, managed secrets, restricted egress, backups, and a reverse proxy for any controlled deployment. No hosted deployment is configured in this repository, and no live URL is claimed.
 
 The checked-in `LICENSE` file is empty. No license has been selected or granted by this change.

@@ -1,19 +1,22 @@
-﻿from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class AssetBase(BaseModel):
-    asset_code: str
-    name: str
-    asset_type: str
-    description: str | None = None
-    serial_number: str | None = None
-    status: str = "active"
-    location: str | None = None
-    owner: str | None = None
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    asset_code: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=255)
+    asset_type: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=10000)
+    serial_number: str | None = Field(default=None, max_length=255)
+    status: str = Field(default="active", min_length=1, max_length=50)
+    location: str | None = Field(default=None, max_length=255)
+    owner: str | None = Field(default=None, max_length=255)
     purchase_date: datetime | None = None
-    purchase_value: float | None = None
-    current_value: float | None = None
+    purchase_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    current_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     asset_metadata: dict | None = None
 
 
@@ -22,18 +25,27 @@ class AssetCreate(AssetBase):
 
 
 class AssetUpdate(BaseModel):
-    asset_code: str | None = None
-    name: str | None = None
-    asset_type: str | None = None
-    description: str | None = None
-    serial_number: str | None = None
-    status: str | None = None
-    location: str | None = None
-    owner: str | None = None
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    asset_code: str | None = Field(default=None, min_length=1, max_length=100)
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    asset_type: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=10000)
+    serial_number: str | None = Field(default=None, max_length=255)
+    status: str | None = Field(default=None, min_length=1, max_length=50)
+    location: str | None = Field(default=None, max_length=255)
+    owner: str | None = Field(default=None, max_length=255)
     purchase_date: datetime | None = None
-    purchase_value: float | None = None
-    current_value: float | None = None
+    purchase_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    current_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     asset_metadata: dict | None = None
+
+    @model_validator(mode="after")
+    def reject_null_required_fields(self):
+        for field in ("asset_code", "name", "asset_type", "status"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null.")
+        return self
 
 
 class AssetResponse(AssetBase):
