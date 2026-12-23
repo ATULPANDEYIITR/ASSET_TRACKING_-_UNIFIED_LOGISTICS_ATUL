@@ -1,10 +1,11 @@
-﻿"""ATUL realtime PostgreSQL LISTEN/NOTIFY infrastructure.
+"""ATUL realtime PostgreSQL LISTEN/NOTIFY infrastructure.
 
 Revision ID: atul_realtime_001
 Revises: atul_intelligence_001
 """
 
 from alembic import op
+from sqlalchemy import inspect
 
 
 revision = "atul_realtime_001"
@@ -61,16 +62,15 @@ def upgrade() -> None:
         """
     )
 
+    # Earlier revisions did not create the event automation tables. Skip
+    # missing tables here; the following additive revision creates them.
+    existing_tables = set(inspect(op.get_bind()).get_table_names())
     for table in TABLES:
+        if table not in existing_tables:
+            continue
+
         trigger_name = f"atul_{table}_realtime_trigger"
-
-        op.execute(
-            f"""
-            DROP TRIGGER IF EXISTS {trigger_name}
-            ON {table};
-            """
-        )
-
+        op.execute(f"DROP TRIGGER IF EXISTS {trigger_name} ON {table}")
         op.execute(
             f"""
             CREATE TRIGGER {trigger_name}
@@ -85,16 +85,8 @@ def upgrade() -> None:
 def downgrade() -> None:
     for table in reversed(TABLES):
         trigger_name = f"atul_{table}_realtime_trigger"
-
         op.execute(
-            f"""
-            DROP TRIGGER IF EXISTS {trigger_name}
-            ON {table};
-            """
+            f"DROP TRIGGER IF EXISTS {trigger_name} ON {table}"
         )
 
-    op.execute(
-        """
-        DROP FUNCTION IF EXISTS atul_realtime_notify();
-        """
-    )
+    op.execute("DROP FUNCTION IF EXISTS atul_realtime_notify()")

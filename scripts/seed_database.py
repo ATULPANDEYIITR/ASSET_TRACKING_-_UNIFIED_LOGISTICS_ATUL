@@ -1,17 +1,11 @@
-﻿import sys
+import sys
+from datetime import datetime
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from datetime import datetime
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
+from backend.app.db.database import SessionLocal
 from backend.app.models.asset import Asset
-
-DATABASE_URL = "postgresql+psycopg://atul:atul_dev_password@127.0.0.1:5433/atul"
-
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(bind=engine)
 
 assets = [
     {
@@ -79,42 +73,38 @@ assets = [
 
 def main():
     db = SessionLocal()
-
     try:
         inserted = 0
-
         for item in assets:
-            existing = db.query(Asset).filter(
-                Asset.asset_code == item["asset_code"]
-            ).first()
-
+            existing = (
+                db.query(Asset)
+                .filter(Asset.asset_code == item["asset_code"])
+                .first()
+            )
             if existing:
                 print(f"EXISTS: {item['asset_code']}")
                 continue
 
-            asset = Asset(
-                **item,
-                purchase_date=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow(),
+            now = datetime.utcnow()
+            db.add(
+                Asset(
+                    **item,
+                    purchase_date=now,
+                    created_at=now,
+                    updated_at=now,
+                )
             )
-
-            db.add(asset)
             inserted += 1
 
         db.commit()
-
         print(f"INSERTED: {inserted}")
         print(f"TOTAL ASSETS: {db.query(Asset).count()}")
-
     except Exception:
         db.rollback()
         raise
-
     finally:
         db.close()
 
 
 if __name__ == "__main__":
     main()
-

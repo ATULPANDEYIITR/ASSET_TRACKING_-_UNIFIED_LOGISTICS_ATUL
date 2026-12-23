@@ -1,11 +1,17 @@
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 .env
+.env.*
+!.env.example
 *.log
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage/
+htmlcov/
 node_modules/
 dist/
 build/
@@ -14,3 +20,5 @@ data/processed/*
 data/exports/*
 logs/*
 storage/*
+.DS_Store
+Thumbs.db
