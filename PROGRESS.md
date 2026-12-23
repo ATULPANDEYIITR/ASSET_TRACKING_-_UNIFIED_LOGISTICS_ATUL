@@ -7,54 +7,64 @@ Last updated: 2026-12-23
 - Default branch: `main`
 - Starting commit: `aeb79fd6697559a0b858dd9750f134170400ae82`
 - Backup branch: `backup-before-agent` (points to the starting commit)
-- Latest verified application/container commit: `0aa28acb6639c270f59a24c8be1e3c4eac1fbb98`
-- Documentation commits: `5917d4f9bf9914d750eef5c793218d65cf58568c`, `f7dfa21d3b221cf55deb05fb4c8cf881f0103590`
-- GitHub Actions workflow: `.github/workflows/ci.yml`
-- Latest CI run: `51227337372` (completed successfully)
+- Latest application/security commit: `3c168e2dcf00e778aa143b47cd5445cdad36d435`
+- Test correction commit: `1c01ed8bcf93a40c6dceff6025f3c86f939c7127`
+- Latest CI run: `51229767302` (completed successfully for `1c01ed8`)
+- Current container-hardening changes: pending CI verification
 
 ## Completed
 
 - Verified authenticated GitHub access and repository push permission.
-- Created the `backup-before-agent` branch before changing files.
-- Inspected repository structure, API routes, models, migrations, Docker configuration, frontend entry points, existing tests, and available repository issues/PRs.
-- Moved database and CORS configuration to environment variables.
-- Made background scheduler startup opt-in and added realtime listener shutdown to the application lifespan.
-- Added a database status route at `/api/v1/system` and made database health checks use the injected database session.
-- Removed a second hard-coded database URL from the seed script.
-- Made Alembic consume the application's `DATABASE_URL`.
-- Added missing event, notification, and automation-rule schema creation after the legacy realtime migration, and guarded the legacy trigger migration against missing tables.
-- Replaced the placeholder Dockerfile and database-only Compose configuration with an API + PostgreSQL stack.
-- Added `.dockerignore` rules so local `.env` files, caches, and local development files are not copied into the API image build context.
-- Added isolated SQLite API fixtures and broader CRUD, audit, conflict, not-found, database health, and event endpoint tests.
-- Added GitHub Actions checks for Python, PostgreSQL migrations, API tests, frontend JavaScript syntax, and Docker image construction.
-- Updated README, PLAN, CHANGELOG, environment example, ignore rules, and this progress log.
+- Created the `backup-before-agent` branch before the first change.
+- Inspected repository structure, API routes, models, migrations, Docker configuration, frontend entry points, existing tests, and repository issue/PR state.
+- Made database, CORS, scheduler, and Alembic configuration environment-driven.
+- Added the missing events, notifications, and automation-rule migration and corrected realtime trigger ordering.
+- Added a working Docker image and API + PostgreSQL Compose setup, plus Docker context protections.
+- Added production/staging bearer-token protection to all versioned API routers while retaining public liveness and database readiness endpoints.
+- Added dashboard-side bearer-token forwarding that stores the token in the current tab's session storage.
+- Restricted external integrations to allowlisted HTTP(S) hosts, standard ports, GET requests, timeouts and response-size limits; redirects are rejected.
+- Screened all resolved integration IP addresses for non-public destinations and documented the remaining DNS resolution time-of-check/time-of-use limitation.
+- Redacted common credentials from source registry API responses and made legacy UTF-8 BOM source configuration readable.
+- Added safe error persistence and made content-hash caching occur only after successful full-row synchronization.
+- Added per-row database savepoints and validation for external asset imports.
+- Tightened asset, sync, and source validation, including financial value bounds and required-field null checks.
+- Added tests for auth, source validation, SSRF controls, secret redaction, BOM handling, asset import row isolation, and input validation.
+- Fixed a private-IP test fixture so it exercises IP validation after the host allowlist check.
+- Latest verified CI run passed: 33 API tests, Python compile/Ruff checks, PostgreSQL migrations, frontend syntax checks, and Docker image build.
 
-## Verification results
+## Latest verified CI
 
-- **Latest GitHub Actions run:** [51227337372](https://github.com/ATULPANDEYIITR/ASSET_TRACKING_-_UNIFIED_LOGISTICS_ATUL/actions/runs/51227337372) completed with conclusion `success` on commit `0aa28ac`.
-- **Python checks:** `compileall` and the configured Ruff critical-error selection passed.
-- **PostgreSQL migrations:** all Alembic revisions applied successfully against PostgreSQL 17.
-- **API tests:** 9 passed.
-- **Frontend syntax:** `node --check` passed for both JavaScript entry points.
-- **Docker:** `docker build --tag atul-api:ci .` passed.
-- **Additional CI run:** documentation commit `f7dfa21` also completed successfully.
-- **Warnings:** an earlier test run reported 12 deprecation/configuration warnings, including `datetime.utcnow()`, pytest-asyncio fixture loop scope, and Starlette's httpx/TestClient transition. They did not fail CI and remain cleanup items.
-- A fresh local clone was attempted but failed because this runtime could not resolve `github.com`. No local dependency installation, local app launch, or local browser test is claimed.
-- No application hosting credentials or deployment target were present. Compose is prepared for local container operation; no live deployment URL is claimed.
-- The connected GitHub actions support backup branch creation but did not provide a dedicated Git tag creation operation. No Git tag or release is claimed.
+- [Run 51229767302](https://github.com/ATULPANDEYIITR/ASSET_TRACKING_-_UNIFIED_LOGISTICS_ATUL/actions/runs/51229767302)
+- Result: `success`
+- API tests: **33 passed**
+- Python compilation and critical Ruff checks: passed
+- PostgreSQL 17 migrations: passed
+- Frontend syntax (`auth.js`, `app.js`, command-center JS): passed
+- Docker image build: passed
+- Warnings: 23 deprecation/configuration warnings were reported by the test run; they did not fail CI.
+
+## Current changes awaiting verification
+
+- Docker image now creates and runs as UID/GID `10001`.
+- Dockerfile and Compose add HTTP health checks.
+- Compose enables an init process, drops all Linux capabilities, and sets `no-new-privileges`.
+- CI additionally checks the built image UID and GID.
+- README, CHANGELOG, PLAN, and this file have been updated for these changes.
+- These changes have been pushed; their own CI result must be checked before they are marked verified.
 
 ## Remaining production blockers
 
-- No authentication or authorization exists for API and administrative routes.
-- Outbound HTTP source execution needs an SSRF-safe policy, redirect checks, and destination controls.
-- Dependency versions remain unpinned and a separate dependency vulnerability audit has not been completed.
-- Fresh local clone, Compose startup, browser, and end-to-end verification could not be completed in this runtime.
-- No production host, secrets, ingress policy, backup/restore process, or deployment credentials were available.
+- The bearer token is a single shared operator token, not a complete multi-user identity/role/revocation system.
+- DNS is screened before the HTTP client connects but is not pinned to the exact resolved address; deploy with strict egress firewall policy or implement connection pinning before public exposure.
+- Dependency versions remain unpinned; a separate vulnerability audit and reproducible lock strategy are outstanding.
+- Fresh local clone, Compose startup, browser, and end-to-end verification could not be completed in this runtime because it cannot resolve `github.com`.
+- No production host, managed secrets, ingress policy, backup/restore process, or deployment credentials were available.
 
 ## Next steps
 
-1. Add authentication/authorization and SSRF protections before any internet-facing deployment.
-2. Audit dependencies, resolve any reported vulnerabilities, and introduce a repeatable lock/constraints strategy.
-3. Validate a fresh clone and the Docker Compose workflow in a network-enabled environment.
-4. Run browser-level accessibility and functional tests and assess observability, backups, and performance.
-5. Create a release tag only after the production blockers are resolved and a supported tag operation is available.
+1. Verify the non-root Docker image and Compose hardening with the latest CI run.
+2. Add a reproducible dependency lock/constraints file and a scheduled vulnerability check.
+3. Add a full identity and role model if the project requires multiple operators.
+4. Implement DNS pinning or enforce strict egress controls at the runtime/network layer.
+5. Complete fresh-clone, browser, backup/restore, performance, and deployment validation.
+6. Create a release tag only after production blockers are resolved and a supported tag operation is available.

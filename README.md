@@ -2,7 +2,7 @@
 
 ATUL is a FastAPI and PostgreSQL application for maintaining an asset register, recording operational changes, synchronizing external data sources, processing operational events, and presenting logistics and asset intelligence in browser dashboards.
 
-> **Deployment warning:** This repository is not yet cleared for unrestricted public-internet deployment. Production/staging mode now requires a shared operator bearer token and external integration host allowlisting. The token is not a multi-user identity or role system, and DNS result pinning is not implemented. Keep the API behind private networking and egress controls until a full security review is complete.
+> **Deployment warning:** This repository is not yet cleared for unrestricted public-internet deployment. Production/staging mode requires a shared operator bearer token and an external integration host allowlist. The token is not a multi-user identity or role system, and DNS result pinning is not implemented. Keep the API behind private networking and egress controls until a full security review is complete.
 
 ## Capabilities
 
@@ -13,14 +13,16 @@ ATUL is a FastAPI and PostgreSQL application for maintaining an asset register, 
 - Asset, financial, data-quality, and synchronization intelligence endpoints.
 - PostgreSQL `LISTEN/NOTIFY` infrastructure exposed as a server-sent event stream.
 - Two static browser dashboards: the asset dashboard and the operations command center.
-- Alembic database migrations, Docker Compose configuration, and GitHub Actions checks.
+- Production/staging bearer-token protection for versioned API routes.
+- External source controls for exact host allowlisting, public-address DNS screening, redirect rejection, GET-only requests, and response-size limits.
+- Alembic database migrations, non-root Docker image, hardened Docker Compose configuration, and GitHub Actions checks.
 
 ## Architecture
 
 ```text
 Browser
-  |-- frontend/index.html + app.js + style.css
-  |-- frontend/command-center.html + command/command-center.js + CSS
+  |-- frontend/index.html + auth.js + app.js + style.css
+  |-- frontend/command-center.html + auth.js + command/command-center.js + CSS
   |
   v
 FastAPI (backend/app/main.py)
@@ -44,7 +46,7 @@ The source registry is stored in `config/sources.json`. It is a local JSON file,
 - Docker Engine and Docker Compose v2 for the recommended setup.
 - Python 3.12 or later for running the API and tests outside Docker.
 - PostgreSQL 17 for a local non-container setup.
-- Node.js only for the JavaScript syntax checks in CI; the browser UI has no Node build step.
+- Node.js only for JavaScript syntax checks in CI; the browser UI has no Node build step.
 
 ## Quick start with Docker
 
@@ -66,7 +68,7 @@ The source registry is stored in `config/sources.json`. It is a local JSON file,
    docker compose up --build -d
    ```
 
-   The API container waits for PostgreSQL, applies Alembic migrations, and then starts Uvicorn.
+   The API container waits for PostgreSQL, applies Alembic migrations, and starts Uvicorn. The API runs as non-root UID/GID `10001`; Compose drops Linux capabilities, enables `no-new-privileges`, and uses an API health check. Both host ports bind to loopback by default.
 
 3. Check service status and logs:
 
@@ -190,7 +192,7 @@ node --check frontend/app.js
 node --check frontend/command/command-center.js
 ```
 
-The API tests use an isolated in-memory SQLite database through FastAPI dependency overrides. CI separately starts PostgreSQL 17 and applies the actual Alembic migrations against it.
+The API tests use an isolated in-memory SQLite database through FastAPI dependency overrides. CI separately starts PostgreSQL 17, applies the actual Alembic migrations, runs the API tests, checks frontend syntax, builds the API image, and verifies the image user is UID/GID `10001`.
 
 ## Troubleshooting
 
@@ -224,6 +226,10 @@ This is a single shared operator token. It does not provide named users, separat
 Source URLs are restricted to HTTP(S), standard ports, exact hostnames in `ALLOWED_INTEGRATION_HOSTS`, and GET requests. URL credentials, local/single-label hostnames, non-public DNS answers, sensitive request headers that can override transport behavior, redirects, invalid JSON responses, and oversized bodies are rejected. The automation API redacts common token, password, authorization, cookie, and key values from source responses. Source configuration remains in a local JSON file and should be protected with filesystem permissions and secret management.
 
 DNS answers are checked before the request, but the HTTP library performs its own connection resolution. DNS pinning between validation and connection is not implemented. Keep the allowlist limited to operator-controlled or trusted service hosts and enforce outbound network restrictions at the container/host firewall. The allowlist and application checks are defense-in-depth, not a substitute for network egress policy.
+
+### Container controls
+
+The API image runs as UID/GID `10001`, includes an HTTP health check, and is configured in Compose with no-new-privileges, all Linux capabilities dropped, an init process, and a temporary filesystem for `/tmp`. The API and PostgreSQL ports are exposed on host loopback only by default. These controls reduce container privileges but do not replace a full host, network, and application security review.
 
 ### Deployment boundary
 

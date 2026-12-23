@@ -65,3 +65,8 @@ jobs:
 
       - name: Build API container
         run: docker build --tag atul-api:ci .
+
+      - name: Verify non-root container identity
+        run: |
+          test "$(docker run --rm --entrypoint id atul-api:ci -u)" = "10001"
+          test "$(docker run --rm --entrypoint id atul-api:ci -g)" = "10001"

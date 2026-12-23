@@ -5,20 +5,23 @@ All notable changes to ATUL are documented here.
 ## Unreleased
 
 ### Added
-- Docker image and Docker Compose orchestration for the FastAPI service and PostgreSQL.
-- Additive Alembic migration for event, notification, and automation-rule tables.
-- In-memory SQLite API fixtures and broader CRUD, audit, conflict, not-found, health, and event tests.
-- GitHub Actions workflow for Python syntax/lint, PostgreSQL migrations, API tests, and frontend JavaScript syntax.
-- Project delivery plan and execution progress log.
+- Production/staging bearer-token protection for all versioned API routers.
+- Browser-tab token prompt and bearer-token forwarding for both dashboards.
+- External integration host allowlisting, public-IP DNS screening, redirect rejection, GET-only requests, bounded timeouts, and response-size limits.
+- Redaction of common credentials from source registry API responses.
+- Row-level savepoint handling and data validation for external asset synchronization.
+- Additional tests for authentication, source validation, SSRF controls, secret redaction, BOM compatibility, asset-sync row isolation, and financial input limits.
+- Non-root API image runtime, image health check, and Compose capability/security defaults.
 
 ### Changed
-- Database URL and CORS origins are configured through environment variables.
-- Scheduler startup is opt-in and defaults to disabled.
-- Alembic uses the same database URL as the application.
-- System and database health routes report the actual configured database dialect.
-- Seed script uses the shared database session factory.
+- API version advanced to 0.9.0.
+- Asset and synchronization payloads use stricter field bounds and null/value checks.
+- Compose API and database ports bind to loopback by default.
+- CI verifies API image UID/GID as well as build success.
 
 ### Fixed
-- Fresh Alembic upgrades no longer attempt to attach realtime triggers to event-related tables before those tables exist.
-- A system status route is available at `/api/v1/system`.
-- API database health checks use the injectable database dependency and avoid exposing connection exception details.
+- A bad external record no longer poisons a complete synchronization batch.
+- Failed/partial synchronization payloads are not marked unchanged in the in-memory content cache.
+- Integration failures avoid persisting raw transport errors, response bodies, or credentials in sync result messages.
+- Legacy UTF-8 BOM source registries load correctly.
+- Private IP validation test now exercises the DNS/IP check beyond the hostname allowlist stage.
