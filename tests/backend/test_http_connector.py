@@ -11,7 +11,8 @@ def test_rejects_non_http_scheme():
         http_connector.validate_integration_url("file:///etc/passwd")
 
 
-def test_rejects_localhost_and_private_ip():
+def test_rejects_localhost_and_private_ip(monkeypatch):
+    monkeypatch.setattr(http_connector, "ALLOWED_INTEGRATION_HOSTS", frozenset())
     with pytest.raises(ValueError, match="Local"):
         http_connector.validate_integration_url("http://localhost/data")
 
