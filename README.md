@@ -226,13 +226,13 @@ This is a single shared operator token. It does not provide named users, separat
 
 ### External integration controls
 
-Source URLs are restricted to HTTP(S), standard ports, exact hostnames in `ALLOWED_INTEGRATION_HOSTS`, and GET requests. URL credentials, local/single-label hostnames, non-public DNS answers, sensitive request headers that can override transport behavior, redirects, invalid JSON responses, and oversized bodies are rejected. The automation API redacts common token, password, authorization, cookie, and key values from source responses. Source configuration remains in a local JSON file and should be protected with filesystem permissions and secret management.
+Source URLs are restricted to HTTP(S), standard ports, exact hostnames in `ALLOWED_INTEGRATION_HOSTS`, and GET requests. Mapping targets are limited to supported asset fields, and JSON metadata is capped at 64 KiB. URL credentials, local/single-label hostnames, non-public DNS answers, sensitive request headers that can override transport behavior, redirects, invalid JSON responses, and oversized bodies are rejected. The automation API redacts common token, password, authorization, cookie, and key values from source responses. Source configuration remains in a local JSON file and should be protected with filesystem permissions and secret management.
 
 DNS answers are checked before the request, but the HTTP library performs its own connection resolution. DNS pinning between validation and connection is not implemented. Keep the allowlist limited to operator-controlled or trusted service hosts and enforce outbound network restrictions at the container/host firewall. The allowlist and application checks are defense-in-depth, not a substitute for network egress policy.
 
 ### Container controls
 
-The API image runs as UID/GID `10001`, includes an HTTP health check, and is configured in Compose with no-new-privileges, all Linux capabilities dropped, an init process, and a temporary filesystem for `/tmp`. The API and PostgreSQL ports are exposed on host loopback only by default. These controls reduce container privileges but do not replace a full host, network, and application security review.
+The API image runs as UID/GID `10001`, includes an HTTP health check, and is configured in Compose with a read-only root filesystem, no-new-privileges, all Linux capabilities dropped, an init process, and a temporary filesystem for `/tmp`. The named `/app/config` volume is writable for the source registry. The API and PostgreSQL ports are exposed on host loopback only by default. These controls reduce container privileges but do not replace a full host, network, and application security review.
 
 ### Deployment boundary
 
