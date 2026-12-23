@@ -190,6 +190,7 @@ ruff check --select E9,F63,F7,F82 backend scripts alembic tests
 node --check frontend/auth.js
 node --check frontend/app.js
 node --check frontend/command/command-center.js
+node --test tests/frontend/auth.test.js
 ```
 
 The API tests use an isolated in-memory SQLite database through FastAPI dependency overrides. CI separately starts PostgreSQL 17, applies the actual Alembic migrations, runs the API tests, checks frontend syntax, builds the API image, and verifies the image user is UID/GID `10001`.

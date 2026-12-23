@@ -1,4 +1,7 @@
-﻿const API = "http://127.0.0.1:8000/api/v1";
+﻿const API_BASE =
+    localStorage.getItem("atul_backend_url")
+    || "http://127.0.0.1:8000";
+const API = `${API_BASE.replace(/\/+$/, "")}/api/v1`;
 
 let dashboardData = {};
 let assets = [];

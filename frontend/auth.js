@@ -5,11 +5,38 @@
     const originalFetch = window.fetch.bind(window);
     let tokenPrompt = null;
 
+    function configuredApiOrigin() {
+        let configuredBase = "";
+        try {
+            configuredBase = localStorage.getItem("atul_backend_url") || "";
+        } catch {
+            // Use the local API default when browser storage is unavailable.
+        }
+
+        try {
+            return new URL(
+                configuredBase || "http://127.0.0.1:8000",
+                window.location.href
+            ).origin;
+        } catch {
+            return "";
+        }
+    }
+
     function isProtectedApiRequest(input) {
         try {
-            const rawUrl = typeof input === "string" ? input : input.url;
-            return new URL(rawUrl, window.location.href)
-                .pathname.startsWith(API_PATH_PREFIX);
+            const rawUrl =
+                typeof input === "string" || input instanceof URL
+                    ? input
+                    : input.url;
+            const target = new URL(rawUrl, window.location.href);
+
+            // Never attach the operator token to another origin simply because
+            // that site happens to expose a path beginning with /api/v1/.
+            return (
+                target.origin === configuredApiOrigin()
+                && target.pathname.startsWith(API_PATH_PREFIX)
+            );
         } catch {
             return false;
         }
@@ -51,8 +78,9 @@
         }
 
         const options = init || {};
-        const originalHeaders = options.headers
-            || (input instanceof Request ? input.headers : undefined);
+        const originalHeaders = options.headers !== undefined
+            ? options.headers
+            : (input instanceof Request ? input.headers : undefined);
 
         async function send(token) {
             const headers = new Headers(originalHeaders || {});
