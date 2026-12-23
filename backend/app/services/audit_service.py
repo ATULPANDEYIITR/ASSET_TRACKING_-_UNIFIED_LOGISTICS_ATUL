@@ -1,4 +1,4 @@
-﻿from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session
 
 from backend.app.models.audit_log import AuditLog
 
@@ -17,6 +17,11 @@ def serialize_asset(asset):
         "status": asset.status,
         "location": asset.location,
         "owner": asset.owner,
+        "purchase_date": (
+            asset.purchase_date.isoformat()
+            if asset.purchase_date is not None
+            else None
+        ),
         "purchase_value": (
             float(asset.purchase_value)
             if asset.purchase_value is not None
@@ -28,6 +33,7 @@ def serialize_asset(asset):
             else None
         ),
         "description": asset.description,
+        "asset_metadata": asset.asset_metadata,
     }
 
 

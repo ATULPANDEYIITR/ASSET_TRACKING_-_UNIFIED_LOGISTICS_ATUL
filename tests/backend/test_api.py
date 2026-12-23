@@ -159,3 +159,68 @@ def test_asset_list_rejects_inverted_value_range(api_client):
     )
 
     assert response.status_code == 422
+
+
+
+def test_advanced_asset_search_is_paginated(api_client):
+    for number in range(3):
+        response = api_client.post(
+            "/api/v1/assets",
+            json={
+                "asset_code": f"ATUL-PAGE-{number}",
+                "name": f"Paging laptop {number}",
+                "asset_type": "IT Equipment",
+            },
+        )
+        assert response.status_code == 201
+
+    first_page = api_client.get(
+        "/api/v1/assets/search/advanced",
+        params={"q": "Paging", "page": 1, "page_size": 2},
+    )
+    second_page = api_client.get(
+        "/api/v1/assets/search/advanced",
+        params={"q": "Paging", "page": 2, "page_size": 2},
+    )
+
+    assert first_page.status_code == 200
+    assert second_page.status_code == 200
+    assert first_page.json()["total"] == 3
+    assert len(first_page.json()["assets"]) == 2
+    assert len(second_page.json()["assets"]) == 1
+
+
+def test_asset_metadata_has_a_size_limit(api_client):
+    response = api_client.post(
+        "/api/v1/assets",
+        json={
+            "asset_code": "ATUL-META-TOO-LARGE",
+            "name": "Metadata limit test",
+            "asset_type": "Equipment",
+            "asset_metadata": {"payload": "x" * 70000},
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_asset_audit_preserves_purchase_date_and_metadata(api_client):
+    response = api_client.post(
+        "/api/v1/assets",
+        json={
+            "asset_code": "ATUL-AUDIT-META",
+            "name": "Metadata audit",
+            "asset_type": "Equipment",
+            "purchase_date": "2026-05-01T00:00:00",
+            "asset_metadata": {"department": "operations"},
+        },
+    )
+    assert response.status_code == 201
+
+    audit = api_client.get("/api/v1/audit")
+    created = next(
+        item for item in audit.json()["records"]
+        if item["action"] == "CREATE" and item["asset_code"] == "ATUL-AUDIT-META"
+    )
+    assert created["new_data"]["purchase_date"] == "2026-05-01T00:00:00"
+    assert created["new_data"]["asset_metadata"]["department"] == "operations"

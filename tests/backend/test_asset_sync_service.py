@@ -65,3 +65,51 @@ def test_duplicate_serial_number_fails_only_the_conflicting_row(db_session):
     assert result["records_created"] == 2
     assert result["records_failed"] == 1
     assert db_session.query(Asset).count() == 2
+
+
+def test_external_sync_imports_purchase_date_and_metadata(db_session):
+    result = synchronize_assets(
+        db=db_session,
+        records=[
+            {
+                "asset_code": "ATUL-META-001",
+                "name": "Tracked sensor",
+                "asset_type": "Sensor",
+                "purchase_date": "2026-05-01T12:30:00+05:30",
+                "asset_metadata": {
+                    "manufacturer": "Example",
+                    "warranty": {"months": 24},
+                },
+            }
+        ],
+        source="pytest",
+    )
+
+    assert result["records_created"] == 1
+    asset = (
+        db_session.query(Asset)
+        .filter(Asset.asset_code == "ATUL-META-001")
+        .one()
+    )
+    assert asset.purchase_date.isoformat() == "2026-05-01T07:00:00"
+    assert asset.asset_metadata["warranty"]["months"] == 24
+
+
+def test_external_sync_rejects_invalid_dates_and_oversized_metadata(db_session):
+    result = synchronize_assets(
+        db=db_session,
+        records=[
+            {
+                "asset_code": "ATUL-DATE-BAD",
+                "purchase_date": "not-a-date",
+            },
+            {
+                "asset_code": "ATUL-META-BIG",
+                "asset_metadata": {"payload": "x" * 70000},
+            },
+        ],
+        source="pytest",
+    )
+
+    assert result["records_failed"] == 2
+    assert db_session.query(Asset).count() == 0

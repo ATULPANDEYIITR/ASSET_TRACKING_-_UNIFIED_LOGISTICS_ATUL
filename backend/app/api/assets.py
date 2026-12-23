@@ -103,10 +103,10 @@ def create_asset(
 )
 def list_assets(
     search: Optional[str] = Query(default=None, max_length=255),
-    asset_status: Optional[str] = Query(None),
-    asset_type: Optional[str] = Query(None),
-    location: Optional[str] = Query(None),
-    owner: Optional[str] = Query(None),
+    asset_status: Optional[str] = Query(default=None, max_length=50),
+    asset_type: Optional[str] = Query(default=None, max_length=100),
+    location: Optional[str] = Query(default=None, max_length=255),
+    owner: Optional[str] = Query(default=None, max_length=255),
     min_value: Optional[float] = Query(default=None, ge=0, allow_inf_nan=False),
     max_value: Optional[float] = Query(default=None, ge=0, allow_inf_nan=False),
     page: int = Query(1, ge=1),
@@ -376,13 +376,13 @@ def delete_asset(
 )
 def advanced_search(
     q: str = Query(..., min_length=1, max_length=255),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
-
     value = f"%{q.lower()}%"
 
-
-    assets = (
+    query = (
         db.query(Asset)
         .filter(
             or_(
@@ -394,14 +394,20 @@ def advanced_search(
                 func.lower(Asset.owner).like(value),
             )
         )
+    )
+
+    total = query.count()
+    assets = (
+        query
         .order_by(Asset.id.asc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
         .all()
     )
 
-
     return {
         "assets": assets,
-        "total": len(assets),
+        "total": total,
     }
 
 

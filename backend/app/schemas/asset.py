@@ -1,6 +1,32 @@
+import json
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+MAX_ASSET_METADATA_BYTES = 65536
+
+
+def _validate_asset_metadata(value):
+    if value is None:
+        return value
+
+    try:
+        encoded = json.dumps(
+            value,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        raise ValueError("asset_metadata must contain valid JSON values.") from None
+
+    if len(encoded) > MAX_ASSET_METADATA_BYTES:
+        raise ValueError(
+            f"asset_metadata cannot exceed {MAX_ASSET_METADATA_BYTES} bytes."
+        )
+
+    return value
 
 
 class AssetBase(BaseModel):
@@ -18,6 +44,11 @@ class AssetBase(BaseModel):
     purchase_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     current_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     asset_metadata: dict | None = None
+
+    @field_validator("asset_metadata")
+    @classmethod
+    def validate_metadata_size(cls, value):
+        return _validate_asset_metadata(value)
 
 
 class AssetCreate(AssetBase):
@@ -39,6 +70,11 @@ class AssetUpdate(BaseModel):
     purchase_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     current_value: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     asset_metadata: dict | None = None
+
+    @field_validator("asset_metadata")
+    @classmethod
+    def validate_metadata_size(cls, value):
+        return _validate_asset_metadata(value)
 
     @model_validator(mode="after")
     def reject_null_required_fields(self):
