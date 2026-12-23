@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Backend, migrations and frontend syntax
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: atul
+          POSTGRES_USER: atul
+          POSTGRES_PASSWORD: atul_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atul -d atul"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+psycopg://atul:atul_ci_password@localhost:5432/atul
+      ENABLE_SCHEDULER: "false"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt ruff
+
+      - name: Check Python syntax and critical lint errors
+        run: |
+          python -m compileall -q backend scripts alembic
+          ruff check --select E9,F63,F7,F82 backend scripts alembic tests
+
+      - name: Apply database migrations
+        run: alembic upgrade head
+
+      - name: Run API tests
+        run: pytest -q
+
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check frontend/app.js
+          node --check frontend/command/command-center.js

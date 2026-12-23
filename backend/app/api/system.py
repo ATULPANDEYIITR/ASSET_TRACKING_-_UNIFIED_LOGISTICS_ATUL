@@ -12,6 +12,10 @@ from backend.app.models.sync_record import SyncRecord
 router = APIRouter()
 
 
+def _database_name(db: Session) -> str:
+    return db.get_bind().dialect.name
+
+
 @router.get("")
 def system_status(db: Session = Depends(get_db)):
     database_status = "healthy"
@@ -23,7 +27,7 @@ def system_status(db: Session = Depends(get_db)):
     return {
         "application": "ATUL",
         "status": "healthy" if database_status == "healthy" else "degraded",
-        "database": "PostgreSQL",
+        "database": _database_name(db),
         "database_status": database_status,
         "backend": "FastAPI",
     }
@@ -46,7 +50,7 @@ def system_overview(db: Session = Depends(get_db)):
         "audit_records": db.query(AuditLog).count(),
         "sync_records": db.query(SyncRecord).count(),
         "backend": "FastAPI",
-        "database_engine": "PostgreSQL",
+        "database_engine": _database_name(db),
         "automation": "Ready",
         "scraping": "Scrapy + Playwright",
         "status": "operational" if database == "healthy" else "degraded",

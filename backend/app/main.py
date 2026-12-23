@@ -99,9 +99,10 @@ def health():
 def database_health(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
+        database_name = db.get_bind().dialect.name
         return {
             "status": "healthy",
-            "database": "PostgreSQL",
+            "database": database_name,
             "connection": "successful",
         }
     except Exception:
