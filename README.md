@@ -68,7 +68,7 @@ The source registry is stored in `config/sources.json` and persisted by the Comp
    docker compose up --build -d
    ```
 
-   The API container waits for PostgreSQL, applies Alembic migrations, and starts Uvicorn without its default server banner. The API runs as non-root UID/GID `10001`; Compose drops Linux capabilities, enables `no-new-privileges`, uses an API health check, adds browser security headers, and disables caching for versioned API responses. Both host ports bind to loopback by default.
+   The API container waits for PostgreSQL, applies Alembic migrations, and starts Uvicorn without its default server banner. The API runs as non-root UID/GID `10001` on a read-only root filesystem; only the named `/app/config` volume and temporary `/tmp` filesystem are writable. Compose drops Linux capabilities, enables `no-new-privileges`, uses an API health check, adds browser security headers, and disables caching for versioned API responses. Both host ports bind to loopback by default.
 
 3. Check service status and logs:
 
@@ -195,7 +195,7 @@ node --test tests/frontend/auth.test.js
 
 API responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy`; versioned API responses use `Cache-Control: no-store`. Uvicorn's default server banner is disabled in the container and documented local command.
 
-The API tests use an isolated in-memory SQLite database through FastAPI dependency overrides. CI separately starts PostgreSQL 17, applies the actual Alembic migrations, runs the API tests, checks frontend syntax, builds the API image, and verifies the image user is UID/GID `10001`.
+The API tests use an isolated in-memory SQLite database through FastAPI dependency overrides. CI separately starts PostgreSQL 17, applies the actual Alembic migrations, runs the API tests, checks frontend syntax, builds the API image, verifies UID/GID `10001`, validates Compose configuration, and smoke-tests the Compose stack plus source-registry persistence across API container recreation.
 
 ## Troubleshooting
 

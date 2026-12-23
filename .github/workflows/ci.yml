@@ -68,10 +68,40 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build API container
-        run: docker build --tag atul-api:ci .
+        run: docker build --tag atul-api:local .
 
       - name: Verify non-root container identity
         run: |
-          test "$(docker run --rm --entrypoint id atul-api:ci -u)" = "10001"
-          test "$(docker run --rm --entrypoint id atul-api:ci -g)" = "10001"
-          test "$(docker run --rm --entrypoint sh atul-api:ci -c 'test -w /app/config && echo writable')" = "writable"
+          test "$(docker run --rm --entrypoint id atul-api:local -u)" = "10001"
+          test "$(docker run --rm --entrypoint id atul-api:local -g)" = "10001"
+          test "$(docker run --rm --entrypoint sh atul-api:local -c 'test -w /app/config && echo writable')" = "writable"
+
+      - name: Smoke-test Compose startup and source-registry persistence
+        run: |
+          docker compose up --detach --no-build
+          healthy=0
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8000/health; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          test "$healthy" = "1"
+          curl --fail --show-error http://127.0.0.1:8000/health
+          docker compose exec -T api sh -c 'printf "%s\n" "persisted" > /app/config/.ci-volume-check'
+          docker compose up --detach --no-build --force-recreate api
+          healthy=0
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8000/health; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          test "$healthy" = "1"
+          docker compose exec -T api sh -c 'grep -qx "persisted" /app/config/.ci-volume-check'
+
+      - name: Clean Compose resources
+        if: always()
+        run: docker compose down --volumes --remove-orphans

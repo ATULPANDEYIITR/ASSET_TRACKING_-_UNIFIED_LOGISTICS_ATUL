@@ -18,7 +18,9 @@ services:
       retries: 12
 
   api:
+    image: atul-api:local
     build: .
+    read_only: true
     volumes:
       - atul_config_data:/app/config
     init: true
