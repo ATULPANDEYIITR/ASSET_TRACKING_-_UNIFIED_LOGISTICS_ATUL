@@ -224,3 +224,20 @@ def test_asset_audit_preserves_purchase_date_and_metadata(api_client):
     )
     assert created["new_data"]["purchase_date"] == "2026-05-01T00:00:00"
     assert created["new_data"]["asset_metadata"]["department"] == "operations"
+
+
+
+def test_api_responses_include_security_headers_and_disable_caching(api_client):
+    public = api_client.get("/health")
+    api = api_client.get("/api/v1/assets")
+
+    for response in (public, api):
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["x-frame-options"] == "DENY"
+        assert response.headers["referrer-policy"] == "no-referrer"
+        assert response.headers["permissions-policy"] == (
+            "camera=(), microphone=(), geolocation=()"
+        )
+
+    assert api.headers["cache-control"] == "no-store"
+    assert "cache-control" not in public.headers
