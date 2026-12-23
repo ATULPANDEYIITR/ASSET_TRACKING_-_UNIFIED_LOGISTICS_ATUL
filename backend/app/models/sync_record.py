@@ -4,6 +4,7 @@ from sqlalchemy import String, Text, DateTime, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 
 class SyncRecord(Base):
@@ -65,7 +66,7 @@ class SyncRecord(Base):
 
     started_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False
     )
 

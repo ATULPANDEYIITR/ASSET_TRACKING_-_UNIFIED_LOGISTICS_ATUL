@@ -3,6 +3,7 @@ from sqlalchemy import String, Text, DateTime, JSON, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 
 class SystemEvent(Base):
@@ -22,7 +23,7 @@ class SystemEvent(Base):
     resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False,
         index=True
     )

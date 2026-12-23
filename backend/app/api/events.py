@@ -1,4 +1,5 @@
 ﻿from datetime import datetime, timedelta
+from backend.app.core.time import utcnow_naive
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -108,7 +109,7 @@ def execute_automation_rules(db, event):
         action_type = action.get("type", "notification")
 
         rule.execution_count = (rule.execution_count or 0) + 1
-        rule.last_executed_at = datetime.utcnow()
+        rule.last_executed_at = utcnow_naive()
 
         if action_type == "notification":
             notification = Notification(
@@ -297,7 +298,7 @@ def event_summary(
         .count()
     )
 
-    cutoff = datetime.utcnow() - timedelta(hours=24)
+    cutoff = utcnow_naive() - timedelta(hours=24)
 
     events_last_24_hours = (
         db.query(Event)
@@ -382,7 +383,7 @@ def mark_notification_read(
         )
 
     notification.read = True
-    notification.read_at = datetime.utcnow()
+    notification.read_at = utcnow_naive()
 
     db.commit()
 
@@ -406,7 +407,7 @@ def acknowledge_event(
         )
 
     event.acknowledged = True
-    event.acknowledged_at = datetime.utcnow()
+    event.acknowledged_at = utcnow_naive()
 
     if event.status == "open":
         event.status = "acknowledged"
@@ -433,7 +434,7 @@ def resolve_event(
         )
 
     event.resolved = True
-    event.resolved_at = datetime.utcnow()
+    event.resolved_at = utcnow_naive()
     event.status = "resolved"
 
     db.commit()

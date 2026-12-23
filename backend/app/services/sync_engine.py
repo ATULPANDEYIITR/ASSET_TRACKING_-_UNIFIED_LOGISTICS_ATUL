@@ -1,4 +1,5 @@
 ﻿from datetime import datetime
+from backend.app.core.time import utcnow_naive
 
 from backend.app.db.database import SessionLocal
 from backend.app.models.sync_record import SyncRecord
@@ -23,7 +24,7 @@ def run_source(source):
             "http",
         ),
         status="running",
-        started_at=datetime.utcnow(),
+        started_at=utcnow_naive(),
     )
 
     db.add(sync)
@@ -132,7 +133,7 @@ def run_source(source):
         )
 
         sync.completed_at = (
-            datetime.utcnow()
+            utcnow_naive()
         )
 
         db.commit()
@@ -151,7 +152,7 @@ def run_source(source):
         sync.message = str(exc)
 
         sync.completed_at = (
-            datetime.utcnow()
+            utcnow_naive()
         )
 
         db.commit()

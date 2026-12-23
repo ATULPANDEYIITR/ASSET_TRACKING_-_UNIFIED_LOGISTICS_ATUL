@@ -4,6 +4,7 @@ from sqlalchemy import String, Text, Numeric, DateTime, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 
 class Asset(Base):
@@ -84,13 +85,13 @@ class Asset(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow_naive,
+        onupdate=utcnow_naive,
         nullable=False
     )

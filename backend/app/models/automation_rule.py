@@ -2,6 +2,7 @@
 from sqlalchemy import String, Text, DateTime, JSON, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 class AutomationRule(Base):
     __tablename__ = "automation_rules"
@@ -61,13 +62,13 @@ class AutomationRule(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow_naive,
+        onupdate=utcnow_naive,
         nullable=False
     )

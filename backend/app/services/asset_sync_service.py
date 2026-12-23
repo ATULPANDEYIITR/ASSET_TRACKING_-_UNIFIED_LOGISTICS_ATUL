@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timezone
+from backend.app.core.time import utcnow_naive
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
@@ -182,7 +183,7 @@ def synchronize_assets(
                         changed = True
 
                 if changed:
-                    asset.updated_at = datetime.utcnow()
+                    asset.updated_at = utcnow_naive()
                     db.flush()
                     write_audit(
                         db=db,

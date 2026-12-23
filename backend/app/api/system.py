@@ -1,4 +1,4 @@
-from datetime import datetime
+from backend.app.core.time import utcnow_naive
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
@@ -44,7 +44,7 @@ def system_overview(db: Session = Depends(get_db)):
     return {
         "application": "ATUL",
         "full_name": "Asset Tracking & Unified Logistics",
-        "timestamp": datetime.utcnow(),
+        "timestamp": utcnow_naive(),
         "database": database,
         "asset_records": db.query(Asset).count(),
         "audit_records": db.query(AuditLog).count(),

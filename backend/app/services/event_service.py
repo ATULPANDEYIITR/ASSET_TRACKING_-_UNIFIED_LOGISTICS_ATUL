@@ -1,4 +1,5 @@
 ﻿from datetime import datetime
+from backend.app.core.time import utcnow_naive
 from sqlalchemy.orm import Session
 
 from backend.app.models.system_event import SystemEvent
@@ -80,7 +81,7 @@ def resolve_event(db: Session, event_id: int):
         return None
 
     event.resolved = True
-    event.resolved_at = datetime.utcnow()
+    event.resolved_at = utcnow_naive()
 
     db.commit()
     db.refresh(event)
@@ -95,7 +96,7 @@ def mark_notification_read(db: Session, notification_id: int):
         return None
 
     notification.read = True
-    notification.read_at = datetime.utcnow()
+    notification.read_at = utcnow_naive()
 
     db.commit()
     db.refresh(notification)
@@ -163,10 +164,10 @@ def execute_rule(db: Session, rule: AutomationRule, event):
 
     if action_type == "resolve":
         event.resolved = True
-        event.resolved_at = datetime.utcnow()
+        event.resolved_at = utcnow_naive()
 
     rule.execution_count += 1
-    rule.last_executed_at = datetime.utcnow()
+    rule.last_executed_at = utcnow_naive()
 
     db.commit()
 

@@ -4,6 +4,7 @@ from sqlalchemy import String, Text, DateTime, JSON, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 
 class AuditLog(Base):
@@ -62,7 +63,7 @@ class AuditLog(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False,
         index=True
     )

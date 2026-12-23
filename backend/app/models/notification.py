@@ -2,6 +2,7 @@
 from sqlalchemy import String, Text, DateTime, JSON, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from backend.app.db.database import Base
+from backend.app.core.time import utcnow_naive
 
 class Notification(Base):
     __tablename__ = "notifications"
@@ -56,7 +57,7 @@ class Notification(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False,
         index=True
     )

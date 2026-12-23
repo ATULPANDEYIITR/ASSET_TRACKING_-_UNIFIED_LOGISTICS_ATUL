@@ -1,4 +1,4 @@
-from datetime import datetime
+from backend.app.core.time import utcnow_naive
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -64,7 +64,7 @@ def create_sync_record(
         source_name=source_name.strip(),
         source_type=source_type.strip(),
         status="running",
-        started_at=datetime.utcnow(),
+        started_at=utcnow_naive(),
     )
     db.add(record)
     db.commit()
@@ -98,7 +98,7 @@ def complete_sync(
     record.records_updated = payload.records_updated
     record.records_failed = payload.records_failed
     record.message = payload.message
-    record.completed_at = datetime.utcnow()
+    record.completed_at = utcnow_naive()
 
     db.commit()
     db.refresh(record)

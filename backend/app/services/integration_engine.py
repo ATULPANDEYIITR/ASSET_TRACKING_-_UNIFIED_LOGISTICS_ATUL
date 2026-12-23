@@ -1,4 +1,4 @@
-from datetime import datetime
+from backend.app.core.time import utcnow_naive
 from threading import RLock
 
 from backend.app.db.database import SessionLocal
@@ -32,7 +32,7 @@ def run_source(source):
         source_name=source.get("name", source.get("id", "Unknown")),
         source_type=source.get("type", "http"),
         status="running",
-        started_at=datetime.utcnow(),
+        started_at=utcnow_naive(),
     )
     db.add(sync)
     db.commit()
@@ -87,7 +87,7 @@ def run_source(source):
             f"HTTP {response['status_code']} | "
             f"CHANGED={changed} | SHA256={current_hash}"
         )
-        sync.completed_at = datetime.utcnow()
+        sync.completed_at = utcnow_naive()
         db.commit()
 
         # Keep failed rows eligible for the next run rather than caching a
@@ -118,7 +118,7 @@ def run_source(source):
         sync = db.get(SyncRecord, sync_id)
         sync.status = "failed"
         sync.message = safe_error[:1000]
-        sync.completed_at = datetime.utcnow()
+        sync.completed_at = utcnow_naive()
         db.commit()
 
         return {

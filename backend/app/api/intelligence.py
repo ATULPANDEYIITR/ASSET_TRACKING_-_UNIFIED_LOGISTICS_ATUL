@@ -1,4 +1,5 @@
 ﻿from datetime import datetime, timedelta
+from backend.app.core.time import utcnow_naive
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -206,7 +207,7 @@ def intelligence_dashboard(db: Session = Depends(get_db)):
         "application": "ATUL",
         "module": "Intelligence Command Center",
         "status": "online",
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": utcnow_naive().isoformat(),
         "assets": assets,
         "financial": financial,
         "data_quality": quality,
@@ -235,7 +236,7 @@ def intelligence_health(db: Session = Depends(get_db)):
         "assets": asset_count,
         "audit_records": audit_count,
         "sync_records": sync_count,
-        "checked_at": datetime.utcnow().isoformat()
+        "checked_at": utcnow_naive().isoformat()
     }
 
 
@@ -250,7 +251,7 @@ def intelligence_metrics(db: Session = Depends(get_db)):
         "asset_metrics": assets,
         "financial_metrics": financial,
         "quality_metrics": quality,
-        "generated_at": datetime.utcnow().isoformat()
+        "generated_at": utcnow_naive().isoformat()
     }
 
 
@@ -259,7 +260,7 @@ def intelligence_data_quality(db: Session = Depends(get_db)):
     return {
         "status": "online",
         **data_quality_summary(db),
-        "generated_at": datetime.utcnow().isoformat()
+        "generated_at": utcnow_naive().isoformat()
     }
 
 
@@ -268,7 +269,7 @@ def intelligence_financial(db: Session = Depends(get_db)):
     return {
         "status": "online",
         **financial_summary(db),
-        "generated_at": datetime.utcnow().isoformat()
+        "generated_at": utcnow_naive().isoformat()
     }
 
 
@@ -277,7 +278,7 @@ def intelligence_synchronization(db: Session = Depends(get_db)):
     return {
         "status": "online",
         **synchronization_summary(db),
-        "generated_at": datetime.utcnow().isoformat()
+        "generated_at": utcnow_naive().isoformat()
     }
 
 
@@ -319,5 +320,5 @@ def intelligence_assets(db: Session = Depends(get_db)):
         "status": "online",
         "total": len(items),
         "assets": items,
-        "generated_at": datetime.utcnow().isoformat()
+        "generated_at": utcnow_naive().isoformat()
     }
