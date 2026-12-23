@@ -61,3 +61,6 @@ jobs:
         run: |
           node --check frontend/app.js
           node --check frontend/command/command-center.js
+
+      - name: Build API container
+        run: docker build --tag atul-api:ci .
