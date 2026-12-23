@@ -39,7 +39,7 @@ PostgreSQL 17
   |-- LISTEN/NOTIFY triggers for realtime updates
 ```
 
-The source registry is stored in `config/sources.json`. It is a local JSON file, not a database-backed multi-user registry. The checked-in entry is a sample JSONPlaceholder integration and should be reviewed before enabling scheduled synchronization.
+The source registry is stored in `config/sources.json` and persisted by the Compose `atul_config_data` volume. It is a local JSON file, not a database-backed multi-user registry. The checked-in entry is a sample JSONPlaceholder integration and should be reviewed before enabling scheduled synchronization.
 
 ## Requirements
 
@@ -93,7 +93,7 @@ The source registry is stored in `config/sources.json`. It is a local JSON file,
 
    It serves the `frontend/` directory on `127.0.0.1:5500`. Keep the API on port 8000.
 
-To stop the containers, run `docker compose down`. Persistent PostgreSQL data remains in the `atul_postgres_data` volume. Do not use `docker compose down -v` unless you intentionally want to delete that local database volume.
+To stop the containers, run `docker compose down`. PostgreSQL data remains in the `atul_postgres_data` volume, and the source registry remains in the `atul_config_data` volume mounted at `/app/config`. Both survive API image rebuilds and container recreation. Do not use `docker compose down -v` unless you intentionally want to delete both local data volumes.
 
 ## Run without Docker
 

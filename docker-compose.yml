@@ -19,6 +19,8 @@ services:
 
   api:
     build: .
+    volumes:
+      - atul_config_data:/app/config
     init: true
     restart: unless-stopped
     security_opt:
@@ -58,3 +60,4 @@ services:
 
 volumes:
   atul_postgres_data:
+  atul_config_data:

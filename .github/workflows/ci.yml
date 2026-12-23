@@ -64,6 +64,9 @@ jobs:
           node --check frontend/command/command-center.js
           node --test tests/frontend/auth.test.js
 
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
       - name: Build API container
         run: docker build --tag atul-api:ci .
 
@@ -71,3 +74,4 @@ jobs:
         run: |
           test "$(docker run --rm --entrypoint id atul-api:ci -u)" = "10001"
           test "$(docker run --rm --entrypoint id atul-api:ci -g)" = "10001"
+          test "$(docker run --rm --entrypoint sh atul-api:ci -c 'test -w /app/config && echo writable')" = "writable"
